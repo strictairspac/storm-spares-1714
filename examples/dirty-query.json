@@ -1,0 +1,9 @@
+{
+  "profile": "PANEL-1",
+  "pattern": "PT-8",
+  "grade": 4,
+  "max_thickness": "NaN",
+  "units": 6,
+  "region": "DOCK",
+  "need_by": 250
+}

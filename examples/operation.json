@@ -1,0 +1,9 @@
+{
+  "command": "quarantine_lot",
+  "payload": {
+    "lot": "SF-01",
+    "version": 1,
+    "report": "PAIR-77"
+  },
+  "expected_generation": 1
+}
