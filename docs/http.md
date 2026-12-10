@@ -17,8 +17,21 @@
 | POST | /v1/publish | revision、expected_generation、可选校验字段 |
 | POST | /v1/rollback | expected_generation、target_generation |
 | POST | /v1/operate | command、payload、expected_generation |
+| GET | /v1/dock/query | 必传 lot_id，返回 on_hand、reserved、available |
+| GET | /v1/dock/orders | 可选 lot_id，列出领料单及实际占件数、裁决联 |
+| GET | /v1/dock/reconcile | 必传 lot_id，核对各单占用之和与账面 reserved |
+| POST | /v1/dock/register | 领料登记/留货：order_no、lot_id、quantity、可选 copies |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。
+
+码头领料留货另有一套以纸上 `order_no` 为全局凭据的幂等规则：`POST /v1/dock/register`
+在同一 `order_no` 且同批次、同报领件数时重放首张留货结果（响应带 `replayed:true`），
+不重复占货；同号不同内容返回 409；新 `order_no` 即使件数相同也独立留货。`copies` 接受
+`{"仓库联":4,"车队联":2}` 或英文键 `warehouse`/`fleet`。联签冲突按
+`app.dock.resolve_decision` 裁决，响应中的 `basis_copy`/`basis_label`/
+`reserved_quantity`/`available`/`summary` 交代按哪一联留了多少块及留后可领余量；
+余量不足返回 409 `insufficient_stock` 且整笔不生效。查询类 dock 接口任意登录角色可用，
+登记需 editor 或 publisher 角色。

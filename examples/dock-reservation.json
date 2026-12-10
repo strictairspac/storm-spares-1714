@@ -1,0 +1,11 @@
+{
+  "order_no": "LY-MO-LAST",
+  "lot_id": "WB-END",
+  "quantity": 2,
+  "actor": "调度·末班",
+  "copies": {
+    "warehouse": 4,
+    "fleet": 2
+  },
+  "_comment": "末班双联签数：仓库联签4（含头车可不带的2块备板），车队联签2（与单头报领2互证）。系统按车队联留2块，留后可领余量2块。"
+}

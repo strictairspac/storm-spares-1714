@@ -1,6 +1,7 @@
 from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
+from app.dock import DockLedger
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
 from app.errors import BusinessError
 from app.jsoncodec import integer, object_value
@@ -75,6 +76,29 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    # -- 码头领料留货台账 ---------------------------------------------------
+
+    def dock_ledger(self):
+        return DockLedger(self.store.path)
+
+    def dock_query(self, actor, lot_id):
+        actor.require("search")
+        return self.dock_ledger().query(lot_id)
+
+    def dock_orders(self, actor, lot_id=None):
+        actor.require("search")
+        return {"orders": self.dock_ledger().orders(lot_id)}
+
+    def dock_reconcile(self, actor, lot_id):
+        actor.require("search")
+        return self.dock_ledger().reconcile(lot_id)
+
+    def dock_register(self, actor, payload):
+        actor.require("edit")
+        body = object_value(payload)
+        body.setdefault("actor", actor.name)
+        return self.dock_ledger().register(body)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

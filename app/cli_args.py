@@ -40,4 +40,17 @@ def parser():
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", default=8000, type=int)
     serve.add_argument("--seed", action="store_true")
+    dock_lot = commands.add_parser("dock-lot", help="Create or inspect a window-board lot")
+    dock_lot.add_argument("input", help="JSON: lot_id, on_hand, optional name")
+    dock_register = commands.add_parser(
+        "dock-register", help="Register a paper requisition and reserve stock (idempotent by order_no)"
+    )
+    dock_register.add_argument("input", help="JSON file path or - for stdin")
+    dock_query = commands.add_parser("dock-query", help="Query a lot's available quantity")
+    dock_query.add_argument("lot", help="lot_id")
+    dock_orders = commands.add_parser("dock-orders", help="List requisition reservations")
+    dock_orders.add_argument("--lot", help="optional lot_id filter")
+    dock_reconcile = commands.add_parser("dock-reconcile", help="Reconcile per-order occupied quantities")
+    dock_reconcile.add_argument("lot", help="lot_id")
+    commands.add_parser("dock-scenario", help="Run the dock handover scenario and print a verification report")
     return root

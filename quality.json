@@ -117,6 +117,30 @@
         "tests/test_domain.py::WorkflowTests.test_no_region_eta",
         "tests/test_domain.py::WorkflowTests.test_older_report_cannot_overwrite"
       ]
+    },
+    {
+      "name": "码头领料单留货台账",
+      "paths": [
+        "app/dock.py",
+        "app/dock_scenario.py",
+        "app/requisition.py",
+        "app/dock_reservation.py",
+        "app/cli_args.py",
+        "app/cli.py",
+        "app/protocol.py",
+        "app/service.py"
+      ],
+      "tests": [
+        "tests/test_dock.py::CopyDecisionTests::test_story_conflict_governed_by_fleet_copy_matching_declared",
+        "tests/test_dock.py::DockStoryTests::test_same_order_same_quantity_reregister_never_reoccupies",
+        "tests/test_dock.py::DockStoryTests::test_dual_copy_reservation_result_states_basis_and_balance",
+        "tests/test_dock.py::DockStoryTests::test_lost_receipt_retry_with_original_order_takes_effect_once",
+        "tests/test_dock.py::DockStoryTests::test_concurrent_identical_retries_share_one_reservation_and_new_order_reconciles",
+        "tests/test_dock.py::DockStoryTests::test_concurrent_orders_never_oversell",
+        "tests/test_dock.py::DockStoryTests::test_192_concurrent_queries_p95_within_120ms",
+        "tests/test_dock.py::DockScenarioCliTests::test_dock_scenario_command_reports_all_invariants",
+        "tests/test_dock.py::DockHttpTests::test_http_192_queries_p95_within_120ms"
+      ]
     }
   ],
   "pitfalls": [

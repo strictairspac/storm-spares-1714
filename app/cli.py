@@ -5,6 +5,8 @@ import sys
 
 from app.access import cli_actor, from_environment
 from app.cli_args import parser
+from app.dock import DockLedger
+from app.dock_scenario import run_scenario
 from app.errors import BusinessError, PayloadTooLarge
 from app.http_api import create_server
 from app.jsoncodec import MAX_BODY, dump, load, object_value
@@ -51,6 +53,22 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "dock-scenario":
+        return run_scenario(args.db)
+    if command in {"dock-lot", "dock-register"}:
+        body = input_file(args.input)
+        ledger = DockLedger(args.db)
+        if command == "dock-lot":
+            return ledger.seed_lot(body.get("lot_id"), body.get("on_hand"), body.get("name", ""))
+        payload = dict(body)
+        payload.setdefault("actor", actor.name)
+        return ledger.register(payload)
+    if command == "dock-query":
+        return DockLedger(args.db).query(args.lot)
+    if command == "dock-orders":
+        return {"orders": DockLedger(args.db).orders(args.lot)}
+    if command == "dock-reconcile":
+        return DockLedger(args.db).reconcile(args.lot)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

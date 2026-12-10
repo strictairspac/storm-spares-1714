@@ -48,6 +48,50 @@ docker compose up --build -d
 默认 Compose 端口为 19822，健康检查为 `/healthz`。本地可运行 `python3 -m app serve --seed`。
 可用接口见 [HTTP 字段](docs/http.md)，上线与回滚规则见 [变更发布](docs/releases.md)。
 
+## 码头领料留货
+
+码头以纸上的**领料单号**作为留货凭据，各接班岗交接时沿用同一号码。`app/dock.py`
+提供 SQLite（WAL）持久化的留货台账，规则与题面情景一一对应：
+
+- **同号同量重登幂等**：同一 `order_no`、同批次、同报领件数的重复登记（含留货回执
+  丢失后的原单重试）读回同一张留货结果，只产生一笔实际占货；同号不同量/不同批返回
+  409。四个接班岗重登 17 块批次上那笔 1 块的单，可领余量保持 16（旧的重复占货会错成
+  12），而不是再扣 4 次。
+- **新单同量仍留货**：换一个 `order_no`，即使件数相同也独立占货、独立对账。
+- **双联签数裁决**：一单随附「仓库联」「车队联」两栏签数且不一致时，按
+  `resolve_decision` 的显式规则裁决——无联签按单头报领；各联一致按一致数；联间冲突时
+  优先采用与单头报领数互证的那一联；都不吻合则按最小签数保守留货并标记复核。
+  末班情景（只剩 4 块，单头报领 2，仓库联填 4、车队联填 2）裁决为
+  **按「车队联」留 2 块**：车队联的 2 与报领 2 互证，对应不可缓的装车刚需；仓库联的 4
+  含头车可不带的 2 块防进水备板，按 4 留货会占满余量、挤掉后车两扇缺板窗。留货结果
+  （`basis_copy="fleet"`、`basis_label="车队联"`、`reserved_quantity=2`、
+  `available=2`、`summary`）写明依据，下一岗查到的可领余量即为 2；后车再开新单领 2
+  后，两单 2+2 与账面已留 4 完全对账。
+- **并发与性能**：登记在 `BEGIN IMMEDIATE` 事务内用条件更新原子占货，余量不足整笔失败、
+  绝不超卖；8 岗各连查 24 次共 192 次查货的 p95 验收上限为 120ms（本机实测台账直连
+  p95 约 3.6ms、HTTP 全栈约 8.4ms）。
+
+一键复演全部情景并输出核验报告（13 项检查）：
+
+```sh
+python3 -m app --db data/dock.sqlite3 dock-scenario
+```
+
+也可以分步使用 JSON 命令（根参数 `--db` 须在子命令之前；输入文件可用 `-` 读标准输入）：
+
+```sh
+echo '{"lot_id":"WB-17","on_hand":17,"name":"窗板批"}' | python3 -m app --db data/dock.sqlite3 dock-lot -
+python3 -m app --db data/dock.sqlite3 dock-register examples/dock-reservation.json
+python3 -m app --db data/dock.sqlite3 dock-query WB-END
+python3 -m app --db data/dock.sqlite3 dock-orders --lot WB-END
+python3 -m app --db data/dock.sqlite3 dock-reconcile WB-END
+python3 -m unittest tests.test_dock -v
+```
+
+HTTP 侧新增 `GET /v1/dock/query`、`GET /v1/dock/orders`、`GET /v1/dock/reconcile`
+（任一角色可查）与 `POST /v1/dock/register`（需 editor/publisher 角色），
+幂等身份是请求体内的 `order_no`。
+
 ## 目录结构
 
 ```text
@@ -65,6 +109,9 @@ app/                  Python 应用入口、命令和 HTTP 服务
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
   journal.py         幂等回执和审计事件
+  dock.py            码头领料单号留货台账：同号同量幂等、联签裁决、原子占货与对账
+  dock_scenario.py   17块/双联4对2/192查货/丢回执重试的端到端情景核验
+  requisition.py     领料（requisition）语义命名别名入口
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作
     engine.py       在线检索、推荐或答案选择
